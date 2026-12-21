@@ -1,4 +1,4 @@
-# Manga Translator 2.0
+# Manga Translator 2.0.1
 
 漫画の文字領域を端末内で検出し、番号付きの切り抜き画像を選択したAIへ渡して翻訳・反映するChrome拡張機能です。
 
@@ -8,7 +8,7 @@ Piの導入・接続は [PI.md](PI.md)、モデルとライセンスは [MODEL.m
 
 ## インストール・更新
 
-[最新リリース](https://github.com/okinisu/manga-translator-extension/releases/latest) の添付ファイル **manga-translator-2.0.0.zip** をダウンロードしてください。GitHubが自動生成する「Source code」のZIPではなく、拡張機能用ZIPを使います。
+[最新リリース](https://github.com/okinisu/manga-translator-extension/releases/latest) の添付ファイル **manga-translator-2.0.1.zip** をダウンロードしてください。GitHubが自動生成する「Source code」のZIPではなく、拡張機能用ZIPを使います。
 
 1. ZIPを専用フォルダへ展開し、Chromeの `chrome://extensions` でデベロッパーモードを有効にします。
 2. 「パッケージ化されていない拡張機能を読み込む」で、`manifest.json` があるフォルダを選びます。
@@ -69,6 +69,6 @@ RTX 4060 Laptop / Linux Vulkan / Chrome beta 157、640×640・バッチ1・ウ�
 
 利用は自己責任です。対象コンテンツの権利、利用するAIサービスの規約と利用条件を確認してください。
 
-## ローカル最適化候補 2.0.1
+## 2.0.1 のGPU最適化
 
 NVIDIA Lovelaceの「全体FP16」で内部TopK選択を最適化しました。32区間で2.0.0と生の出力が一致。2回の比較計測では中央値で約3.4%、平均で約1.2%の短縮でした。話全体の短縮率は未測定です。詳細は TOPK-RESULTS.json を参照してください。

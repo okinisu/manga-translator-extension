@@ -1,4 +1,8 @@
-# 2.0.1 — NVIDIA FP16 TopK optimization
+# 2.0.1 — Reader support, Gemini Web, detector reuse and GPU optimization
+
+- WEBTOONグローバル版とNAVERモバイル版の本文ページに対応しました。
+- Gemini Webの画面更新を検知して送信確認と返答の取り込みを早め、添付状態が不明な場合の二重添付を防ぎます。
+- 文字検出モデルを話をまたいで再利用できます。「詳細設定」→「モデル待機時間」で、保持しない／1・5・10・15・30・60分から選べます（標準5分）。
 
 - NVIDIA Lovelace native full FP16: replace the fixed 8400→300 packed-half query selection with an exact histogram threshold and stable rank; reduce this TopK sequence from 223 GPU dispatches to 6 (217 fewer).
 - Exact generated shader signatures, buffer shape and execution sequence gates preserve unknown paths. Persistent scratch storage and bind groups are reused.
