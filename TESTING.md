@@ -1,6 +1,8 @@
 # Validation
 
-Run `python3 scripts/test_extension.py` in the repository root. This runs the 36 regression suites, JavaScript syntax checks and bundled model hash checks. Build the release ZIP with `python3 scripts/package_extension.py --output dist`.
+Run `python3 scripts/test_extension.py` in the repository root. This runs the 39 regression suites, JavaScript syntax checks and bundled model hash checks. Build the release ZIP with `python3 scripts/package_extension.py --output dist`.
+
+Reader routing, Gemini automation and detector retention are tested by `reader-sites-tests.cjs`, `gemini-automation-tests.cjs` and `detector-reuse-tests.cjs`. For a live smoke test, open a public WEBTOON or NAVER mobile episode and choose 「この話を翻訳する準備」. Keep its tab open and check image discovery and text detection without submitting to an AI.
 
 The historical GPU report names below refer to local development evidence; the raw fixtures, conversion environment and reports are not included in this repository. Summary results and measurement limits are recorded in TENSOR-RESULTS.json and TFLITE-OPTIMIZATION.json. Live AI DOM/account interactions require manual verification.
 

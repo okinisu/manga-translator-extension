@@ -10,11 +10,11 @@ Issuesは公開されます。認証情報・非公開の会話・機微な個�
 
 ### 処理と送信
 
-この拡張機能は、NAVER WEBTOONの本文画像と文字の位置を処理して、選択したAIで翻訳し、訳文を元のページに重ねて表示します。文字領域の検出・画像の切り抜き・画像の結合は端末内で行います。
+この拡張機能は、NAVER WEBTOON（韓国版）およびWEBTOON（グローバル版）の本文画像と文字の位置を処理して、選択したAIで翻訳し、訳文を元のページに重ねて表示します。文字領域の検出・画像の切り抜き・画像の結合は端末内で行います。
 
 翻訳時には、番号付きの切り抜き画像、翻訳依頼文（保存したカスタム指示を含む）、選択言語、領域ID、直前の訳文の一部（旧形式の返答では原文も、文脈用）を、ログイン済みのChatGPTまたはGeminiへ送ります。全自動開始ボタンを押すと、その話の画像が準備され次第、自動送信が始まります。確認画面での手動操作では送信内容を確認できます。
 
-画像取得ではNAVERの画像配信元へ通信します。AIページは選択したサービスへ通信します。各サービスはIPアドレス等の通常の通信情報を受け取る場合があります。送信した画像・会話の保持、学習への利用、削除は、そのサービスの規約・設定・プライバシーポリシーに従います。この拡張から会話を削除していません。
+画像取得では、閲覧中のサイトの画像配信元へ通信します。AIページは選択したサービスへ通信します。各サービスはIPアドレス等の通常の通信情報を受け取る場合があります。送信した画像・会話の保持、学習への利用、削除は、そのサービスの規約・設定・プライバシーポリシーに従います。この拡張から会話を削除していません。
 
 本拡張には開発者のサーバーへの送信、利用状況解析、広告SDKはありません。ログインはAIサービス自身のページで行います。拡張はパスワード、支払い情報、APIキー、Cookieを読み取り・保存する処理を実装していません。AIページ上では入力欄・添付状態・応答・処理エラーを読み取り、入力・添付・送信を操作します。
 
@@ -37,9 +37,9 @@ Issuesは公開されます。認証情報・非公開の会話・機微な個�
 
 ## English
 
-This extension translates comic dialogue on NAVER WEBTOON. Detection, cropping and collage generation run locally. For translation, it sends numbered image crops, a translation prompt (including saved custom instructions), chosen languages, region IDs and limited preceding translations (plus source text for legacy replies) to the ChatGPT or Gemini page you are signed into. Starting automatic translation authorizes sending batches as they become ready. Manual review lets you inspect prepared content.
+This extension translates comic dialogue on NAVER WEBTOON (Korea) and WEBTOON (global). Detection, cropping and collage generation run locally. For translation, it sends numbered image crops, a translation prompt (including saved custom instructions), chosen languages, region IDs and limited preceding translations (plus source text for legacy replies) to the ChatGPT or Gemini page you are signed into. Starting automatic translation authorizes sending batches as they become ready. Manual review lets you inspect prepared content.
 
-Source images are downloaded from NAVER's image host. AI pages communicate with their respective services. Those services may receive normal network information such as your IP address. Their policies and account settings govern uploaded content, conversation retention, training and deletion. Removing extension data does not delete AI conversations.
+Source images are downloaded from the reader site's image host. AI pages communicate with their respective services. Those services may receive normal network information such as your IP address. Their policies and account settings govern uploaded content, conversation retention, training and deletion. Removing extension data does not delete AI conversations.
 
 There is no developer-operated data receiver, analytics or advertising SDK. The extension does not implement password, payment, API-key or cookie collection. It reads and operates the AI page's composer, attachments, responses and errors to perform translation.
 

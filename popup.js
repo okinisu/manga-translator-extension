@@ -16,13 +16,31 @@ async function waitSettings(){
  while(true){const tail=settingsTail,loads=[...settingsLoads];await Promise.allSettled(loads);await tail;if(tail===settingsTail&&!settingsLoads.size)break;}
  if(settingsFailures.size)throw settingsFailures.values().next().value;
 }
-async function source(type) {const [t]=await chrome.tabs.query({active:true,currentWindow:true});if(!t?.url?.startsWith('https://comic.naver.com/')) throw Error('NAVERの漫画ページで操作してください。');const r=await chrome.tabs.sendMessage(t.id,{type});if(!r?.ok) throw Error(r?.error||'漫画ページを再読み込みしてください。');return r;}
+async function source(type) {const [t]=await chrome.tabs.query({active:true,currentWindow:true});if(!MangaCore.readerSite(t?.url)) throw Error('漫画の本文ページで開始してください。');const r=await chrome.tabs.sendMessage(t.id,{type});if(!r?.ok) throw Error(r?.error||'漫画ページを再読み込みしてください。');return r;}
 function action(id,fn){$(id).onclick=async()=>{try{await fn();}catch(e){$('#status').textContent=e.message;}};}
 action('#whole',async()=>{await chatModePending;await batchReady;await waitSettings();await source('WHOLE');window.close();});
 action('#review',async()=>{await autoCall('OPEN_REVIEW');});
 action('#clear',()=>source('CLEAR'));
 $('#visible').onchange=async()=>{try{await source('TOGGLE');}catch(e){$('#status').textContent=e.message;}};
 (async()=>{try{const r=await source('STATUS');$('#visible').checked=r.visible;}catch{}})();
+
+const idleMinutes=$('#idleMinutes');
+const idleOptions=[0,1,5,10,15,30,60];
+(async()=>{
+ try{
+  const {detectorIdleMinutes:value}=await loadSettings({detectorIdleMinutes:5});
+  idleMinutes.value=String(idleOptions.includes(value)?value:5);
+ }catch(e){$('#status').textContent=e.message;}
+ finally{idleMinutes.disabled=false;}
+})();
+idleMinutes.onchange=async()=>{
+ try{
+  const value=Number(idleMinutes.value);
+  if(!idleMinutes.value||!idleOptions.includes(value))throw Error('設定値が不正です。');
+  await saveSettings({detectorIdleMinutes:value});
+  $('#status').textContent='モデル待機時間を保存しました。';
+ }catch(e){$('#status').textContent=e.message;}
+};
 
 let parallelReady;
 $('#parallel').disabled=true;

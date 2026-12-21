@@ -203,7 +203,7 @@ chrome.runtime.onMessage.addListener((m,s,respond)=>{
     if(m.type==='AUTO_START'&&internal(s)){
       if(starting)throw Error('開始処理中です。');starting=true;let ownedRun=false;
       try{
-        const key=provider(m.provider),tab=await chrome.tabs.get(m.sourceTab);if(!tab.url?.startsWith('https://comic.naver.com/webtoon/detail'))throw Error('漫画の本文ページで開始してください。');
+        const key=provider(m.provider),tab=await chrome.tabs.get(m.sourceTab);if(!MangaCore.episodePage(tab.url))throw Error('漫画の本文ページで開始してください。');
         const old=await state();if(old.autoState?.state==='running'||old.autoState?.state==='preparing')throw Error('全自動処理は実行中です。');ownedRun=true;
         if(old.collection||old.job){
           if(old.collection?.url!==tab.url||old.collection?.sourceTab!==tab.id)throw Error('別の話の翻訳が残っています。確認画面で完了または破棄してください。');
@@ -219,7 +219,7 @@ chrome.runtime.onMessage.addListener((m,s,respond)=>{
       }catch(e){const {autoState:a}=await state();if(ownedRun&&a&&['preparing','running'].includes(a.state)&&!/^全自動処理は実行中/.test(e.message))await autoStatus({...a,state:'error',message:e.message});throw e;}finally{starting=false;}
     }
     if(m.type==='CAPTURE'||m.type==='BATCH_START'){
-      if(!s.tab||!s.url?.startsWith('https://comic.naver.com/'))throw Error('NAVERの漫画ページから実行してください。');
+      if(!s.tab||s.frameId!==0||s.tab.url!==s.url||!MangaCore.readerSite(s.url))throw Error('漫画の本文ページで開始してください。');
       const old=await state();if(old.job||old.collection)throw Error('前の翻訳が残っています。確認画面で完了または破棄してください。');
       const tab=s.tab;
       if(m.type==='BATCH_START'){

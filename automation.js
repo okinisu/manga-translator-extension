@@ -59,5 +59,22 @@
       }finally{this.controller=null;}
     }
   }
-  if(typeof module!=='undefined')module.exports={Runner,ResponseTiming};else globalThis.MangaAutomation={Runner,ResponseTiming};
+  // Treat mutations only as a wake-up signal. Validation remains with the caller.
+  function waitForDOMChange(root,maxMs,signal,Observer=globalThis.MutationObserver){
+    return new Promise((resolve,reject)=>{
+      let observer,coalesced,timer;
+      const cleanup=()=>{observer?.disconnect();clearTimeout(coalesced);clearTimeout(timer);signal?.removeEventListener('abort',cancel);};
+      const done=()=>{cleanup();resolve();};
+      const cancel=()=>{cleanup();reject(new DOMException('停止しました。','AbortError'));};
+      if(signal?.aborted){cancel();return;}
+      signal?.addEventListener('abort',cancel,{once:true});
+      timer=setTimeout(done,maxMs);
+      if(root&&Observer){
+        observer=new Observer(()=>{if(coalesced===undefined)coalesced=setTimeout(done,50);});
+        observer.observe(root,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['aria-label','class','hidden','style','src']});
+      }
+    });
+  }
+  const api={Runner,ResponseTiming,waitForDOMChange};
+  if(typeof module!=='undefined')module.exports=api;else globalThis.MangaAutomation=api;
 })();

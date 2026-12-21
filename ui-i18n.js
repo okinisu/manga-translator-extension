@@ -1,6 +1,9 @@
 // Localize extension-owned UI only. Prompts, translations and page content are excluded.
 (() => {
  const en={
+ 'モデル待機時間':'Model idle time','保持しない':'Release immediately','1分':'1 min','5分（標準）':'5 min (default)','10分':'10 min','15分':'15 min','30分':'30 min','60分':'60 min',
+ '画像準備後に文字検出モデルを保持します。待機中もメモリを使用します。':'Keep the text detector loaded after image preparation. It uses memory while idle.',
+ 'モデル待機時間を保存しました。':'Model idle time saved.',
  'FP16 Tensor Core（実験・高速化未確認）':'FP16 Tensor Core (experimental, speedup unproven)',
  '部分INT8 Tensor Core（実験・速度優先）':'Partial INT8 Tensor Core (experimental, faster)',
  '全体FP16（AMD／NVIDIA・速度優先）':'Full FP16 (AMD/NVIDIA, faster)',

@@ -1,5 +1,5 @@
 (() => {
-  const ai=typeof MangaAIDOM==='undefined'?null:MangaAIDOM,aiName=ai?.name||'ChatGPT';
+  const ai=typeof MangaAIDOM==='undefined'?null:MangaAIDOM,aiName=ai?.name||'ChatGPT',isGemini=aiName==='Gemini';
   let current,info,attachedJob,manualController,queueFinished=false,syncPending=false,syncing=false;const host=document.createElement('div');host.style.cssText='position:fixed;right:16px;top:90px;z-index:2147483647';const root=host.attachShadow({mode:'closed'});
   root.innerHTML=`<style>:host{all:initial}.panel{font:14px/1.5 system-ui;background:#fff;color:#14253b;border:1px solid #91a5c5;border-radius:12px;padding:14px;width:285px;max-height:calc(100vh - 110px);overflow:auto;box-shadow:0 5px 25px #0003}button{display:block;width:100%;padding:9px;border:0;border-radius:6px;background:#225cbe;color:white;margin-top:8px;cursor:pointer}button:disabled{opacity:.5;cursor:wait}button.secondary{background:#e5eaf3;color:#263b56}p{margin:8px 0;font-size:12px}textarea{box-sizing:border-box;width:100%;height:70px}summary{cursor:pointer}</style><details class="panel" open><summary>漫画翻訳 <small>v1.0.0</small></summary><p id="progress"></p><div style="display:flex;gap:6px"><button id="previous" class="secondary">前へ</button><button id="next" class="secondary">次へ</button></div><label style="font-size:12px">画像番号 <input id="position" type="number" min="1" step="1" value="1" style="width:65px"></label><button id="jump" class="secondary">指定番号へ切り替え</button><button id="refresh" class="secondary">進捗を再取得</button><img id="jobPreview" alt="選択中の番号付き原文画像" hidden style="width:100%;max-height:160px;object-fit:contain"><p>切り替え後は入力欄の古い依頼文と添付を消し、「画像＋依頼文を準備」を押してください。</p><button id="prepare">画像＋依頼文を準備</button><p>画像の添付完了を確認してから「準備完了」と表示します。その後、ChatGPTの送信ボタンを押してください。</p><button id="auto">全自動で翻訳を開始 / 再開</button><button id="stop" class="secondary" disabled>処理を停止</button><p>番号付き画像を送信 → 読み取り・翻訳 → 訳文の反映を順番に実行します。このChatGPTタブを開いたままにしてください。</p><details><summary>手動操作・送信状態の修復</summary><button id="prompt">依頼文だけを入力（画像は別途添付）</button><button id="copy">画像をコピー</button><button id="apply">返答を漫画に反映</button><button id="reset" class="secondary">未送信としてやり直す</button><textarea id="fallback" readonly></textarea><button id="copyPrompt">依頼文をコピー</button></details><details><summary>AI応答時間</summary><p id="responseTiming"></p><p>このタブの自動送信・直近200件。送信クリックから翻訳JSONの生成完了検知まで（アップロードを除く）。中断・失敗・送信済み依頼の再開は平均に含めません。モデル別の集計ではありません。</p><button id="resetTiming" class="secondary">応答時間の計測をリセット</button></details><p id="status" role="status"></p></details>`.replaceAll('ChatGPT',aiName);
   if(typeof MangaUI!=='undefined')MangaUI.attach(root);
@@ -47,15 +47,19 @@
     return {busy:false,completedProgress};
   }
   async function waitUntilReady(j,signal){
-    let readySince=null,completedSince=null;const pollMs=ai?200:100;
-    await wait(()=>{const input=editor(),b=sendButton(),upload=uploadState();
-      if(input&&normalizePrompt(content(input))===normalizePrompt(MangaCore.prompt(j))&&(j.type==='text'?!attachments().length:previewReady())&&b&&!b.disabled&&b.getAttribute('aria-disabled')!=='true'&&!upload.busy){
+    let readySince=null,completedSince=null,geminiTimeout='';const pollMs=ai?200:100;
+    await wait(()=>{const input=editor(),promptMatches=!!input&&normalizePrompt(content(input))===normalizePrompt(MangaCore.prompt(j));
+      const b=input?sendButton():null,upload=input?uploadState():null;
+      const preview=!!input&&(j.type==='text'?!attachments().length:previewReady());
+      const enabled=!!b&&!b.disabled&&b.getAttribute('aria-disabled')!=='true';
+      if(isGemini)geminiTimeout=!promptMatches?'入力欄に依頼文が残っているか確認できませんでした。':upload?.busy?'画像のアップロードが完了しませんでした。':!preview?(j.type==='text'?'入力欄に添付が残っています。':'画像のプレビューを確認できませんでした。'):!enabled?'送信ボタンが有効になりませんでした。':'送信できる状態が安定しませんでした。';
+      if(promptMatches&&preview&&enabled&&!upload.busy){
         if(!ai)return true;
         if(readySince===null)readySince=Date.now();if(upload.completedProgress){if(completedSince===null)completedSince=Date.now();}else completedSince=null;
         return Date.now()-readySince>=500&&(!ai||!upload.completedProgress||Date.now()-completedSince>=1000);
       }
       readySince=null;completedSince=null;return false;
-    },j.type==='text'?20000:90000,signal,j.type==='text'?'テキストの送信準備を確認できませんでした。':'画像の添付完了を確認できませんでした。送信していません。画像プレビューと送信ボタンを確認してください。',pollMs);
+    },j.type==='text'?20000:90000,signal,isGemini?()=>`Gemini: ${geminiTimeout} 送信していません。${j.type==='text'?'Geminiの画面を確認してください。':'Geminiの画面を確認し、添付できない場合は「画像をコピー」から手動で貼り付けてください。'}`:j.type==='text'?'テキストの送信準備を確認できませんでした。':'画像の添付完了を確認できませんでした。送信していません。画像プレビューと送信ボタンを確認してください。',pollMs);
   }
   function blocking(){
     const warnings=Array.from(document.querySelectorAll('[role="alert"],[role="alertdialog"]')).filter(visible).map(e=>e.innerText).join('\n');
@@ -63,7 +67,8 @@
     if(Array.from(document.querySelectorAll('iframe')).some(e=>visible(e)&&/captcha|challenge/i.test(e.src)))throw Error('認証画面が表示されています。手動で確認してください。');
     const mode=buttons().find(b=>b.getAttribute('aria-pressed')==='true'&&b.textContent.trim()==='Work');if(mode)throw Error('Chatモードに切り替えてください。');
   }
-  async function wait(test,timeout,signal,label,pollMs=500){const start=Date.now();while(Date.now()-start<timeout){abort(signal);blocking();const result=await test();if(result)return result;await delay(pollMs,signal);}throw Error(label);}
+  async function wait(test,timeout,signal,label,pollMs=500,wake=delay){const start=Date.now();while(Date.now()-start<timeout){abort(signal);blocking();const result=await test();if(result)return result;await wake(pollMs,signal);}throw Error(typeof label==='function'?label():label);}
+  const replyWake=isGemini?(ms,signal)=>MangaAutomation.waitForDOMChange(document.body,ms,signal):delay;
   function messages(role){if(ai)return ai.messages(role);const old=Array.from(document.querySelectorAll('[data-message-author-role="'+role+'"]')),modern=Array.from(document.querySelectorAll(role==='user'?'[data-user-message-bubble="true"]':'[data-content-search-unit-key$=":assistant"]'));return [...new Set([...old,...modern])].filter(e=>!old.some(p=>p!==e&&p.contains?.(e)));}
   function extractReply(j){const replies=messages('assistant');for(const last of replies.reverse())for(const text of [...Array.from(last.querySelectorAll('pre'),e=>e.innerText),last.innerText]){try{if(j.type==='collage')MangaCollage.parsePartial(text,j);else if(j.type==='text')MangaText.parseTranslations(text,j);else MangaCore.parse(text,j.id);return text;}catch{}}return null;}
   function extractManualReply(j){if(j.type!=='collage')return extractReply(j);const replies=messages('assistant');for(const last of replies.reverse())for(const text of [...Array.from(last.querySelectorAll('pre'),e=>e.innerText),last.innerText]){const values=MangaCollage.responses(text);if(values.length)return values[values.length-1].text;}return null;}
@@ -80,11 +85,13 @@
     else{
       const inputs=Array.from(scope().querySelectorAll('input[type="file"]')).filter(e=>!e.disabled&&!e.hasAttribute('capture'));
       const fileInput=inputs.find(e=>/^(ファイルを添付|Attach files?|Upload files?)$/i.test(e.getAttribute('aria-label')||''))||inputs.find(e=>!(e.accept||'').trim())||inputs.find(e=>(e.accept||'').includes('image/')&&!(e.accept||'').includes('video/'))||inputs.find(e=>(e.accept||'').includes('image/'));
+      if(isGemini&&!fileInput)throw Error('Geminiの画像添付欄が見つかりません。送信していません。「画像をコピー」から手動で貼り付けてください。');
       const blob=await imageBlob(j);abort(signal);if(!blob.size||!blob.type.startsWith('image/'))throw Error('送信用画像の形式が不正です。確認画面で画像を作り直してください。');const file=new File([blob],'manga-'+j.id.replace(/[^a-zA-Z0-9-]/g,'_')+'.png',{type:'image/png'});const transfer=new DataTransfer();transfer.items.add(file);
       const pasteImage=()=>{if(typeof ClipboardEvent!=='function')throw Error('画像を自動添付できません。「画像をコピー」から手動で貼り付けてください。');const input=editor();input.focus();input.dispatchEvent(new ClipboardEvent('paste',{bubbles:true,cancelable:true,clipboardData:transfer}));};
+      if(isGemini){blocking();if(streaming()||attachments().length||uploadState().busy||!fileInput.isConnected||fileInput.disabled)throw Error('Geminiの入力欄または添付状態が変わりました。添付・送信せず停止しました。画面を確認してください。');}
       if(fileInput){fileInput.files=transfer.files;fileInput.dispatchEvent(new Event('change',{bubbles:true}));}else pasteImage();
       attachedJob=j.id;
-      if(fileInput&&typeof ClipboardEvent==='function'){
+      if(!isGemini&&fileInput&&typeof ClipboardEvent==='function'){
         try{await wait(()=>attachments().length||uploadState().busy,8000,signal,'添付プレビューがまだありません。');}
         catch(e){if(e.name==='AbortError')throw e;blocking();if(!attachments().length&&!uploadState().busy)pasteImage();else throw e;}
       }
@@ -110,11 +117,12 @@
   async function reply(j,signal){
     let completed=false;
     try{
-      await wait(()=>userEcho(j),20000,signal,'送信できたか確認できません。重複を避けるため再送せずに停止しました。チャットの送信状況を確認してください。');
-      let detectedAt,lastPreview='';
+      await wait(()=>userEcho(j),20000,signal,'送信できたか確認できません。重複を避けるため再送せずに停止しました。チャットの送信状況を確認してください。',500,replyWake);
+      let detectedAt,lastPreview='',nextPreviewAt=0;
       const result=await wait(async()=>{
         if(streaming()){
-          if(j.type==='collage'){
+          if(j.type==='collage'&&(!isGemini||performance.now()>=nextPreviewAt)){
+            nextPreviewAt=performance.now()+500;
             const last=messages('assistant').at(-1);
             if(last){
               const candidates=[...Array.from(last.querySelectorAll('pre'),e=>e.innerText),last.innerText];
@@ -126,7 +134,7 @@
         }
         const text=extractReply(j);if(!text)return false;
         detectedAt=performance.now();return text;
-      },600000,signal,'今回の画像に対応するJSON返答を確認できませんでした。送信は繰り返さず停止しました。手動で返答を取り込めます。',500);
+      },600000,signal,'今回の画像に対応するJSON返答を確認できませんでした。送信は繰り返さず停止しました。手動で返答を取り込めます。',500,replyWake);
       abort(signal);responseTiming.finish(j.id,detectedAt,detectedAt);completed=true;paintResponseTiming();return result;
     }finally{if(!completed){responseTiming.cancel();paintResponseTiming();}}
   }
