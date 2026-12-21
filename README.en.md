@@ -1,4 +1,4 @@
-# Manga Translator 2.0
+# Manga Translator 2.0.1
 
 A Chrome extension that detects comic text regions locally, sends numbered crops to the selected AI and displays the translation.
 
@@ -6,12 +6,23 @@ Version 2.0 moves detection from ONNX Runtime to **TensorFlow Lite / LiteRT.js 2
 
 ## Installation
 
-Download **manga-translator-2.0.0.zip** from the [latest release](https://github.com/okinisu/manga-translator-extension/releases/latest). Use the extension asset rather than GitHub's auto-generated source archives.
+Download **manga-translator-2.0.1.zip** from the [latest release](https://github.com/okinisu/manga-translator-extension/releases/latest). Use the extension asset rather than GitHub's auto-generated source archives.
 
 1. Extract the ZIP to a dedicated folder.
 2. Open `chrome://extensions`, enable Developer mode and load the folder containing `manifest.json`.
 3. Disable the older extension to prevent duplicate operation. Reload the extension and comic tab after updating.
 4. Review your AI provider, language and connection settings. See [PI.md](PI.md) for Pi setup.
+
+## Supported sites
+
+- NAVER WEBTOON (Korea): [desktop website](https://comic.naver.com/) and [mobile website](https://m.comic.naver.com/)
+- [WEBTOON (global)](https://www.webtoons.com/)
+
+Open an episode reader, not the series listing, before starting. On NAVER's mobile website and WEBTOON global, keep the episode tab open until image preparation finishes. Set the source language to match the episode.
+
+## Detector reuse
+
+Under **Advanced settings → Model idle time**, choose immediate release or 1, 5 (default), 10, 15, 30 or 60 minutes. Keep the review tab open to reuse the detector before the idle time expires with the same inference settings. Idle workers retain RAM and potentially GPU memory. Changing the duration counts time already spent idle and does not interrupt active detection.
 
 ## Inference settings
 
@@ -27,6 +38,6 @@ See [MODEL.md](MODEL.md), [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), [PRI
 
 The three TFLite model files use Git LFS. Install Git LFS and run `git lfs pull` in the repository root before loading or packaging a source checkout. Release ZIPs contain the actual model files.
 
-## Local 2.0.1 candidate
+## GPU optimization in 2.0.1
 
 NVIDIA Lovelace native full-FP16 query selection uses exact stable GPU TopK. Two interleaved sessions show a 3.4% pooled median response improvement and 1.2% mean improvement; 32 real windows match 2.0.0 raw scores/boxes exactly. Chapter-level speedup is unmeasured. See TOPK-RESULTS.json.

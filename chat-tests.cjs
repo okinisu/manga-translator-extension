@@ -6,7 +6,7 @@ function setup(options={}){
  const visible={getClientRects:()=>[{}],closest:()=>null};
  class Textarea{constructor(){this._value=options.draft||'';this.tagName=options.rich?'DIV':'TEXTAREA';this.innerText=options.draft||'';}get value(){return this._value;}set value(v){this._value=v;}focus(){}dispatchEvent(e){if(e.type==='paste'){pastes++;if(!options.failUpload)attached=true;}}}
  const input=Object.assign(new Textarea(),visible,{querySelector:()=>null});
- const file={accept:'',getAttribute:n=>n==='aria-label'?'ファイルを添付':null,hasAttribute:()=>false,dispatchEvent(){uploads++;options.onUpload?.();if(!options.failUpload&&!options.failFile)attached=true;if(options.stopOnUpload)ui('#stop').onclick();}};
+ const file={isConnected:true,accept:'',getAttribute:n=>n==='aria-label'?'ファイルを添付':null,hasAttribute:()=>false,dispatchEvent(){uploads++;options.onUpload?.();if(!options.failUpload&&!options.failFile)attached=true;if(options.stopOnUpload)ui('#stop').onclick();}};
  const photo={accept:'image/*,video/*',getAttribute:()=> '写真または動画を添付',hasAttribute:()=>false,dispatchEvent(){wrongUploads++;}};
  const send={...visible,get disabled(){return !!options.disabledSend;},getAttribute:n=>n==='data-testid'?'send-button':null,click(){sends++;if(options.replyAfterSend)options.echo=true;if(options.streamAfterSend)options.streaming=true;if(options.clickThrows)throw Error('click outcome unknown');}};
  const image={...visible,tagName:'IMG',get complete(){return !options.imageLoading;},get naturalWidth(){return options.imageLoading?0:1800;},getAttribute:n=>n==='src'?'blob:fixture':null};
@@ -104,7 +104,7 @@ function setup(options={}){
   if(options.draft||options.sent||options.echo)assert.equal(t.uploads(),0);
  }
  assert.equal(good.wrongUploads(),0,'Prefer regular file attachment over photo/video input');
- const gemini=setup({gemini:true,rich:true,clipboard:true,noInput:true});await gemini.prepare();assert.match(gemini.ui('#status').textContent,/準備完了/);assert.equal(gemini.pastes(),1);assert.equal(gemini.sends(),0);gemini.send();assert.equal(gemini.sends(),1);
+ const gemini=setup({gemini:true,rich:true,clipboard:true,noInput:true});await gemini.prepare();assert.match(gemini.ui('#status').textContent,/画像添付欄が見つかりません/);assert.equal(gemini.pastes(),0);assert.equal(gemini.sends(),0);
  const pasteOnly=setup({clipboard:true,noInput:true});await pasteOnly.prepare();assert.match(pasteOnly.ui('#status').textContent,/準備完了/);assert.equal(pasteOnly.pastes(),1);assert.equal(pasteOnly.uploads(),0);assert.equal(pasteOnly.sends(),0);
  const fallback=setup({clipboard:true,failFile:true});await fallback.prepare();assert.match(fallback.ui('#status').textContent,/準備完了/);assert.equal(fallback.uploads(),1);assert.equal(fallback.pastes(),1);assert.equal(fallback.sends(),0);
  const fileSuccess=setup({clipboard:true});await fileSuccess.prepare();assert.equal(fileSuccess.uploads(),1);assert.equal(fileSuccess.pastes(),0,'Do not paste again after attachment appears');

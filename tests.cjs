@@ -23,7 +23,7 @@ const context=vm.createContext({chrome,crypto:{randomUUID:()=> 'batch-test'},con
 vm.runInContext(fs.readFileSync(path.join(dir,'background.js'),'utf8'),context);
 const send=(m,s={url:'chrome-extension://test/review.html'})=>new Promise(resolve=>listener(m,s,resolve));
 (async()=>{
- let r=await send({type:'BATCH_START',urls:[src,src]},{url:page,tab:tabs.get(1)});assert.equal(r.ok,true);assert.equal(stored.collection.urls.length,1);assert.equal(captured,0);
+ let r=await send({type:'BATCH_START',urls:[src,src]},{url:page,frameId:0,tab:tabs.get(1)});assert.equal(r.ok,true);assert.equal(stored.collection.urls.length,1);assert.equal(captured,0);
  r=await send({type:'GET'},{url:'https://evil.example/',tab:{id:999}});assert.equal(r.ok,false);
  r=await send({type:'BATCH_READY',batchId:'batch-test',ids:['missing']});assert.equal(r.ok,false);
  const base={batchId:'batch-test',sourceTab:1,url:page,rect:{x:0,y:0,width:690,height:1600},images:[{src,x:0,y:0,width:690,height:1600}],blob:{}};
@@ -46,9 +46,9 @@ const send=(m,s={url:'chrome-extension://test/review.html'})=>new Promise(resolv
  r=await send({type:'GET_STATUS'},chatSender);assert.equal(r.ok,true);assert.equal(r.job,null);
  r=await send({type:'GET'},chatSender);assert.equal(r.ok,false);
  r=await send({type:'GET_STATUS'},{url:'https://evil.example/',tab:{id:chatId}});assert.equal(r.ok,false);
- r=await send({type:'BATCH_START',urls:[src.replace('/155/','/154/')]},{url:page,tab:tabs.get(1)});assert.equal(r.ok,false);
+ r=await send({type:'BATCH_START',urls:[src.replace('/155/','/154/')]},{url:page,frameId:0,tab:tabs.get(1)});assert.equal(r.ok,false);
  // Text jobs need no image and preserve canonical positions through OCR editing and import.
- r=await send({type:'BATCH_START',urls:[src]},{url:page,tab:tabs.get(1)});assert.equal(r.ok,true);
+ r=await send({type:'BATCH_START',urls:[src]},{url:page,frameId:0,tab:tabs.get(1)});assert.equal(r.ok,true);
  const record={id:'speech-1',original:'안녕하세요.',confidence:90,enabled:true,src,imageIndex:0,relative:{x:.1,y:.2,width:.3,height:.1}};
  cache.set('batch-test:chapter',{id:'batch-test:chapter',batchId:'batch-test',records:[record]});
  r=await send({type:'TEXT_READY',batchId:'wrong'});assert.equal(r.ok,false);
@@ -57,7 +57,7 @@ const send=(m,s={url:'chrome-extension://test/review.html'})=>new Promise(resolv
  r=await send({type:'OPEN_CHAT'});assert.equal(r.ok,true);
  r=await send({type:'IMPORT',text:JSON.stringify({jobId:stored.job.id,translations:[{id:record.id,ja:'よい日ですね。'}]})});assert.equal(r.ok,true);assert.equal(r.count,1);assert.deepEqual(sent.at(-1).blocks[0].relative,record.relative);assert.equal(sent.at(-1).blocks[0].ja,'よい日ですね。');assert.equal(cache.size,0);
  // Numbered image batches retain source geometry and translated context across jobs.
- r=await send({type:'BATCH_START',urls:[src]},{url:page,tab:tabs.get(1)});assert.equal(r.ok,true);
+ r=await send({type:'BATCH_START',urls:[src]},{url:page,frameId:0,tab:tabs.get(1)});assert.equal(r.ok,true);
  cache.set('atlas1',{id:'atlas1',batchId:'batch-test',type:'collage',sourceTab:1,url:page,blob:{},records:[record]});cache.set('atlas2',{id:'atlas2',batchId:'batch-test',type:'collage',sourceTab:1,url:page,blob:{},records:[{...record,id:'speech-2'}]});
  r=await send({type:'COLLAGE_READY',batchId:'batch-test',ids:['missing']});assert.equal(r.ok,false);
  r=await send({type:'COLLAGE_READY',batchId:'batch-test',ids:['atlas1','atlas2']});assert.equal(r.ok,true);assert.equal(stored.job.type,'collage');assert.equal(stored.job.image,undefined);assert.ok(stored.job.imageRef);
@@ -65,7 +65,7 @@ const send=(m,s={url:'chrome-extension://test/review.html'})=>new Promise(resolv
  r=await send({type:'COLLAGE_READY',batchId:'batch-test',ids:['atlas1']});assert.equal(r.ok,false);
  r=await send({type:'IMPORT',text:JSON.stringify({jobId:'atlas2',items:[{id:'speech-2',skip:true}]})});assert.equal(r.ok,true);assert.equal(r.count,0);assert.equal(stored.job,undefined);assert.equal(cache.size,0);
  // Manual queue navigation retains previous image data and never marks skipped jobs complete.
- r=await send({type:'BATCH_START',urls:[src]},{url:page,tab:tabs.get(1)});assert.equal(r.ok,true);
+ r=await send({type:'BATCH_START',urls:[src]},{url:page,frameId:0,tab:tabs.get(1)});assert.equal(r.ok,true);
  for(let i=1;i<=3;i++)cache.set('manual-'+i,{...base,id:'manual-'+i,type:'collage',records:[{...record,id:'000001'}]});
  r=await send({type:'COLLAGE_READY',batchId:'batch-test',ids:['manual-1','manual-2','manual-3']});assert.equal(r.ok,true);
  r=await send({type:'OPEN_CHAT'});assert.equal(r.ok,true);const manualSender={url:'https://chatgpt.com/',tab:tabs.get(stored.job.chatTab)};
@@ -83,13 +83,13 @@ const send=(m,s={url:'chrome-extension://test/review.html'})=>new Promise(resolv
  r=await send({type:'IMPORT',text:JSON.stringify({jobId:'manual-2',items:[{id:'000001',ko:'둘',ja:'二'}]})},manualSender);assert.equal(r.ok,true);assert.equal(r.hasNext,true);assert.equal(stored.job.id,'manual-1');
  r=await send({type:'IMPORT',text:JSON.stringify({jobId:'manual-1',items:[{id:'000001',ko:'하나',ja:'一'}]})},manualSender);assert.equal(r.ok,true);assert.equal(r.hasNext,false);assert.equal(cache.size,0);
  // Resume a pre-3.4 queue whose already-applied images were deleted.
- r=await send({type:'BATCH_START',urls:[src]},{url:page,tab:tabs.get(1)});assert.equal(r.ok,true);
+ r=await send({type:'BATCH_START',urls:[src]},{url:page,frameId:0,tab:tabs.get(1)});assert.equal(r.ok,true);
  for(let i=1;i<=2;i++)cache.set('legacy-'+i,{...base,id:'legacy-'+i,type:'collage',records:[{...record,id:'000001'}]});
  r=await send({type:'COLLAGE_READY',batchId:'batch-test',ids:['legacy-1','legacy-2']});assert.equal(r.ok,true);
  stored.collection.index=1;delete stored.collection.completed;stored.job={...cache.get('legacy-2'),image:'data:image/png;base64,test'};cache.delete('legacy-1');
  r=await send({type:'IMPORT',text:JSON.stringify({jobId:'legacy-2',items:[{id:'000001',ko:'둘',ja:'二'}]})});assert.equal(r.ok,true);assert.equal(r.hasNext,false);assert.equal(cache.size,0);
  // A manual reply belongs to its jobId even when a different image is selected.
- r=await send({type:'BATCH_START',urls:[src]},{url:page,tab:tabs.get(1)});assert.equal(r.ok,true);
+ r=await send({type:'BATCH_START',urls:[src]},{url:page,frameId:0,tab:tabs.get(1)});assert.equal(r.ok,true);
  for(let i=1;i<=3;i++)cache.set('route-'+i,{...base,id:'route-'+i,type:'collage',records:[{...record,id:'region-'+i}]});
  r=await send({type:'COLLAGE_READY',batchId:'batch-test',ids:['route-1','route-2','route-3']});assert.equal(r.ok,true);
  const routed=JSON.stringify({jobId:'route-2',items:[{id:'region-2',ko:'둘',ja:'二'}]});

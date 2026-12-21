@@ -62,7 +62,7 @@ function setup(count=16){
  let pageListener,persisted;const pageContext={};
  const element=()=>({style:{},append(){},replaceChildren(){},attachShadow(){return element();}});
  const pageChrome={runtime:{id:'test',onMessage:{addListener:f=>pageListener=f}},storage:{local:{get:async()=>({}),set:async value=>{persisted=structuredClone(value);}}}};
- vm.runInNewContext(fs.readFileSync(__dirname+'/comic.js','utf8').replace('  function save(){','  globalThis.testBlocks=()=>blocks;\n  function save(){'),Object.assign(pageContext,{location:{href:url},document:{createElement:element,documentElement:element(),images:[],addEventListener(){}},chrome:pageChrome,ResizeObserver:class{observe(){}},addEventListener(){},requestAnimationFrame(){},Date,Set}));
+ vm.runInNewContext(fs.readFileSync(__dirname+'/comic.js','utf8').replace('  function save(){','  globalThis.testBlocks=()=>blocks;\n  function save(){'),Object.assign(pageContext,{MangaCore:require('./core.js'),location:{href:url},document:{createElement:element,documentElement:element(),images:[],addEventListener(){}},chrome:pageChrome,ResizeObserver:class{observe(){}},addEventListener(){},requestAnimationFrame(){},Date,Set}));
  await Promise.resolve();
  const draw=(jobId,ids,incremental=false,extra={})=>new Promise(resolve=>pageListener({type:'APPLY',url,jobId,incremental,...extra,blocks:ids.map(id=>({jobId,blockId:jobId+':'+id,src,...(extra.provisional?{provisional:true}:{})}))},{id:'test'},resolve));
  await draw('other',['0']);await draw('atlas',['0'],true);await draw('atlas',['1'],true);await draw('atlas',['1'],true);

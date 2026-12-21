@@ -24,6 +24,8 @@
 <button id="review" class="secondary">画像・翻訳を開く</button>
 <label class="check"><input type="checkbox" id="visible" checked> 訳文で原文を覆う</label>
 <details class="advanced"><summary>詳細設定</summary>
+<label class="setting">モデル待機時間<select id="idleMinutes" disabled><option value="0">保持しない</option><option value="1">1分</option><option value="5" selected>5分（標準）</option><option value="10">10分</option><option value="15">15分</option><option value="30">30分</option><option value="60">60分</option></select></label>
+<small>画像準備後に文字検出モデルを保持します。待機中もメモリを使用します。</small>
 <label class="setting">GPU推論精度<select id="gpuPrecision"><option value="auto" selected>自動（AMD RDNA3は部分FP16）</option><option value="fp32">FP32（精度優先）</option><option value="fp16">部分FP16（AMD RDNA3向け）</option><option value="fp16-full">全体FP16（AMD／NVIDIA・速度優先）</option><option value="tensor-fp16">FP16 Tensor Core（実験・高速化未確認）</option><option value="tensor-int8">部分INT8 Tensor Core（実験・速度優先）</option></select></label>
 <label class="setting">Graph Capture<select id="gpuCapture"><option value="auto" selected>自動</option><option value="off">無効</option><option value="on">有効（試験用）</option></select></label>
 
@@ -41,5 +43,6 @@
 </details>
 <p id="status" role="status" aria-live="polite"></p>
 <details id="piSettings"><summary>Pi 接続 / Pi connection</summary><p>node scripts/pi-bridge.mjs で起動</p><p>まず「接続・モデル一覧を更新」を押すと、画像対応モデルを読み込みます。</p><label>接続キー / Connection key<input id="piBridgeToken" type="password" autocomplete="off"></label><label>画像対応モデル / Vision model<select id="piModel"><option value="">Piの既定モデル / Pi default</option></select></label><label>推論レベル / Thinking level<select id="piThinkingLevel"><option value="default">Piの既定設定 / Pi default</option><option value="off">オフ / Off</option><option value="minimal">最小 / Minimal</option><option value="low">低 / Low</option><option value="medium">中 / Medium</option><option value="high">高 / High</option><option value="xhigh">最高 / Extra high</option><option value="max">最大 / Max</option></select></label><small>モデルが対応する範囲で適用されます。Piの既定設定を選ぶと起動引数を指定しません。</small><button id="piConnect">接続・モデル一覧を更新 / Connect &amp; refresh models</button></details><script src="ui-i18n.js"></script>
+<script src="core.js"></script>
 <script src="popup.js"></script>
 </body></html>

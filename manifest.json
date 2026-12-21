@@ -23,7 +23,9 @@
   "content_scripts": [
     {
       "matches": [
-        "https://comic.naver.com/*"
+        "https://comic.naver.com/*",
+        "https://m.comic.naver.com/webtoon/detail*",
+        "https://www.webtoons.com/*/viewer*"
       ],
       "js": [
         "core.js",

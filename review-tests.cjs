@@ -78,7 +78,7 @@ const vm = require('node:vm');
   await element('#saveEdits').onclick();assert.equal(recrops,1);
   // Fully cached detection resumes without initializing the large model.
   let starts=0;
-  context.ComicDetector={start:async()=>{starts++;},close:async()=>{},detect:async()=>{throw Error('cached detection must not run');}};
+  context.ComicDetector={keepWarm:async()=>{},setIdleMinutes(){},start:async()=>{starts++;},close:async()=>{},detect:async()=>{throw Error('cached detection must not run');}};
   context.navigator={locks:{request:async(name,options,fn)=>fn(true)}};
   context.MangaCore.slices=()=>[{y:0,height:1800,ownTop:0,ownBottom:1800}];
   context.BatchStore.get=async id=>id.includes(':source:')?{blob:new Blob(['source']),width:690,height:1600}:id.includes(':detection:')?{cacheKey:context.EpisodeCache.windowKey({url:'https://comic.naver.com/webtoon/detail?titleId=808482&no=152',urls:['image','image','image'],detectorBackend:'wasm'},context.MangaCore.slices()[0],690),detectionBackend:'TensorFlow.js cached GPU',detectionGPU:'nvidia cached',records:[{...stored.records[0],imageIndex:0,src:'image'},{...stored.records[0],id:'000002',kind:2,enabled:false,box:{x:200,y:100,width:100,height:50},imageIndex:0,src:'image'}]}:stored;
