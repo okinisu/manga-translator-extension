@@ -33,6 +33,20 @@ assert.deepEqual(M.detections(thresholdLabels,thresholdBoxes,thresholdScores,600
 assert.deepEqual(M.detections(thresholdLabels,thresholdBoxes,thresholdScores,600,100,{1:.5,2:.48}).map(r=>[r.kind,r.score]),[[2,.48],[2,.49]]);
 
 const incomplete={jobId:job.id,items:[answer.items[0]]};
+{
+ const records=Array.from({length:48},(_,i)=>({id:String(i+1).padStart(6,'0')}));
+ const batch={...job,records};
+ const items=records.map(({id},i)=>({id:i===11||i>=14?id.slice(1):id,translated:`訳${i+1}`}));
+ const payload=items=>JSON.stringify({jobId:batch.id,items});
+ assert.deepEqual(M.parse(payload(items),batch).map(b=>b.id),records.map(r=>r.id));
+ const part=M.parsePartial(payload([{id:12,skip:true},{id:'15',translated:'訳15'}]),batch);
+ assert.deepEqual(part.items.map(r=>r.id),['000012','000015']);
+ assert.equal(part.missing.length,46);assert.equal(part.blocks[0].id,'000015');
+ const preview=M.streamResponse(payload(items.slice(0,12)),batch);
+ assert.equal(M.parsePartial(preview,batch).blocks.at(-1).id,'000012');
+ for(const id of ['00012','12',12])assert.throws(()=>M.parsePartial(payload([{id,skip:true},{id:'000012',translated:'訳'}]),batch),/重複/);
+ for(const id of ['00049','0000012',' 12','12x','',null,[12],-12,1.2])assert.throws(()=>M.parsePartial(payload([{id,skip:true}]),batch),/不一致/);
+}
 const partial=M.parsePartial(JSON.stringify(incomplete),job);
 assert.deepEqual(partial.missing,job.records.slice(1).map(r=>r.id));assert.equal(partial.blocks.length,1);
 assert.throws(()=>M.parse(JSON.stringify(incomplete),job),/不足/);

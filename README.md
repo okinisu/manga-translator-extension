@@ -1,4 +1,4 @@
-# Manga Translator 2.0.1
+# Manga Translator 2.0.2
 
 漫画の文字領域を端末内で検出し、番号付きの切り抜き画像を選択したAIへ渡して翻訳・反映するChrome拡張機能です。
 
@@ -8,7 +8,7 @@ Piの導入・接続は [PI.md](PI.md)、モデルとライセンスは [MODEL.m
 
 ## インストール・更新
 
-[最新リリース](https://github.com/okinisu/manga-translator-extension/releases/latest) の添付ファイル **manga-translator-2.0.1.zip** をダウンロードしてください。GitHubが自動生成する「Source code」のZIPではなく、拡張機能用ZIPを使います。
+[最新リリース](https://github.com/okinisu/manga-translator-extension/releases/latest) の添付ファイル **manga-translator-2.0.2.zip** をダウンロードしてください。GitHubが自動生成する「Source code」のZIPではなく、拡張機能用ZIPを使います。
 
 1. ZIPを専用フォルダへ展開し、Chromeの `chrome://extensions` でデベロッパーモードを有効にします。
 2. 「パッケージ化されていない拡張機能を読み込む」で、`manifest.json` があるフォルダを選びます。

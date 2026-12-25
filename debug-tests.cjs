@@ -24,5 +24,14 @@ debug.window({index:1,preprocessMs:214,...prep});
 for(const [key,value] of Object.entries(prep))assert.equal(debug.snapshot().windows[0][key],value);
 assert.deepEqual(debug.view().details.find(row=>row[0]==='入力画素の読み出し'),['入力画素の読み出し','200ms']);
 console.log('PASS: preprocessing subphase export and display');
+debug.begin(true);
+const initialLabels=debug.view().details.map(([label])=>label);
+debug.pageTiming(10,60);debug.pageTiming(30,80);
+debug.event('detector-start',{ms:8});debug.event('detection-complete');debug.event('cache-save',{ms:32});debug.event('complete');
+assert.deepEqual(debug.view().details.map(([label])=>label),initialLabels);
+assert.match(debug.summary(),/PNGエンコード（平均） 70ms/);
+assert.match(debug.summary(),/キャッシュ保存 32ms/);
+assert.match(debug.summary(),/検出終了から準備完了まで \d+ms/);
+debug.pageTiming(100,100);assert.equal(debug.snapshot().pageTiming.count,2);
 
 debug.begin(true);debug.event('detector-start',{parallel:2});debug.window({index:1,backend:'webgpu',inferenceMs:100,inferenceParallel:2});assert.equal(debug.view().phases.find(r=>r[0]==='推論・1並列換算（概算）')[1],'50ms');assert.equal(debug.snapshot().windows[0].inferenceMs,100);assert.equal(debug.view().details.find(r=>r[0]==='推論応答待ち（実測）')[1],'100ms');
