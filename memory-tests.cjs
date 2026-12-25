@@ -11,7 +11,7 @@ const jobs=T.buildJobs([{id:'x',original:'text',enabled:true}],{id:'batch',custo
 assert.equal(jobs[0].customInstructions,note);assert.ok(T.textPrompt(jobs[0]).includes(JSON.stringify(note)));
 assert.ok(Core.prompt({id:'capture',customInstructions:note}).includes(JSON.stringify(note)));
 const fs=require('node:fs');
-const review=fs.readFileSync(__dirname+'/review.js','utf8');
+const review=fs.readFileSync(__dirname+'/review.js','utf8').replace(/\s+/g,'');
 assert.ok(review.includes('input.customInstructions??cacheSettings.customInstructions'));
 assert.equal((review.match(/customInstructions:cacheSettings.customInstructions/g)||[]).length,2,'Fresh and cached chapters both receive current episode memory');
 assert.ok(review.includes("customInstructions:chapter.customInstructions||''"));

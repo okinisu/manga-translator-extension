@@ -1,4 +1,4 @@
-# Manga Translator 2.0.1
+# Manga Translator 2.0.2
 
 A Chrome extension that detects comic text regions locally, sends numbered crops to the selected AI and displays the translation.
 
@@ -6,7 +6,7 @@ Version 2.0 moves detection from ONNX Runtime to **TensorFlow Lite / LiteRT.js 2
 
 ## Installation
 
-Download **manga-translator-2.0.1.zip** from the [latest release](https://github.com/okinisu/manga-translator-extension/releases/latest). Use the extension asset rather than GitHub's auto-generated source archives.
+Download **manga-translator-2.0.2.zip** from the [latest release](https://github.com/okinisu/manga-translator-extension/releases/latest). Use the extension asset rather than GitHub's auto-generated source archives.
 
 1. Extract the ZIP to a dedicated folder.
 2. Open `chrome://extensions`, enable Developer mode and load the folder containing `manifest.json`.

@@ -115,6 +115,56 @@ const vm = require('node:vm');
   assert.ok(published[0].inferences<4,'First image must publish before all inference completes');
   assert.equal(published.at(-1).final,true);assert.equal(published.filter(p=>p.id).length,4);
   assert.deepEqual(published.filter(p=>p.id).flatMap(p=>cache.get(p.id).records.map(r=>r.id)),['000001','000002','000003','000004']);
+  // Block the first PNG, complete the second first and check bounded lookahead.
+  const originalCreate=context.document.createElement,encodes=[];
+  context.document.createElement=()=>({...canvas(),toBlob:fn=>encodes.push(fn)});
+  const output=vm.runInContext("savePages(MangaCollage.pages(chapter.records),'test-order')",context);
+  await new Promise(setImmediate);
+  assert.equal(encodes.length,2);
+  encodes[1](new Blob(['second']));await new Promise(setImmediate);
+  assert.equal(encodes.length,2);assert.equal(cache.has('test-order:collage:0'),false);
+  encodes[0](new Blob(['first']));await new Promise(setImmediate);
+  assert.equal(encodes.length,4);
+  encodes[2](new Blob(['third']));encodes[3](new Blob(['fourth']));
+  const ordered=await output;
+  assert.deepEqual(await Promise.all(ordered.map(id=>cache.get(id).blob.text())),['first','second','third','fourth']);
+  context.document.createElement=originalCreate;
+  // A slow first append must not occupy the only crop slot. While blocked,
+  // the other two completed windows should produce just one pending layout.
+  const automatic="prepare({id:'batch',autoMode:true,sourceTab:1,url:'https://comic.naver.com/webtoon/detail?titleId=808482&no=152',urls:['image','image','image']})";
+  const normalPut=context.BatchStore.put,streamSend=context.chrome.runtime.sendMessage;
+  let unblock,lastStored,layouts=0;
+  const held=new Promise(r=>unblock=r),storedLast=new Promise(r=>lastStored=r);
+  const singlePages=context.MangaCollage.pages;
+  context.MangaCollage.pages=records=>{layouts++;return singlePages(records);};
+  context.BatchStore.put=async value=>{await normalPut(value);if(value.id==='batch:detection:3')lastStored();};
+  published.length=0;
+  context.chrome.runtime.sendMessage=async m=>{
+   const result=await streamSend(m);
+   if(m.type==='COLLAGE_APPEND'&&published.length===1)await held;
+   return result;
+  };
+  const running=vm.runInContext(automatic,context);
+  let timeout;
+  try{
+   await Promise.race([storedLast,new Promise((_,reject)=>{timeout=setTimeout(()=>reject(Error('Crop slot blocked by publishing')),2000);})]);
+   await new Promise(setImmediate);
+   assert.equal(published.length,1);
+   assert.equal(layouts,2);
+  }finally{clearTimeout(timeout);unblock();await running;}
+  assert.equal(layouts,4,'Two early layouts, one coalesced layout and a final flush');
+  assert.deepEqual(published.map(p=>p.id||'final'),['batch:collage:0','batch:collage:1','batch:collage:2','batch:collage:3','final']);
+  assert.ok(context.MangaDebug.snapshot().windows.some(w=>Number.isFinite(w.publishWorkMs)));
+  context.BatchStore.put=normalPut;
+  let rejected=0;
+  context.chrome.runtime.sendMessage=async m=>{
+   if(m.type==='COLLAGE_APPEND'){rejected++;return {ok:false,error:'append rejected'};}
+   return streamSend(m);
+  };
+  await vm.runInContext(automatic,context);
+  assert.equal(rejected,1,'Failed publisher cannot append again or finalize');
+  assert.match(element('#status').textContent,/append rejected/);
+  element('#status').textContent='';
   context.MangaCollage={...context.MangaCollage,pages:normalPages};context.chrome.runtime.sendMessage=normalSend;
   info={ok:true,collection:{id:'batch',status:'loading',index:0,ids:[]}};
   parallelSetting=4;

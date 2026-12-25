@@ -40,7 +40,7 @@ function setup(options={}){
   addEventListener(){},console
  });
  let source=fs.readFileSync(__dirname+'/chat.js','utf8');
- const init=source.indexOf('  let tries=0;');assert.ok(init>0);
+ const init=source.search(/\blet\s+tries\s*=\s*0;/);assert.ok(init>0);
  source=source.slice(0,init)+'  globalThis.chatTest={prepare,send,nextReady,refreshProgress,extractManualReply,extractReply,userEcho,runner};\n})();';
  vm.runInContext(source,context);
  return {previews:()=>previews,imports:()=>imports,fetches:()=>fetches,nextReady:signal=>context.chatTest.nextReady(job,signal),resumes:()=>resumes,automatic:()=>context.chatTest.runner.start(),automationState:()=>response.job?.automation,probe:(sender='extension-test')=>{let reply;messageListener({type:'AI_PROBE'},{id:sender},r=>reply=r);return reply;},ui,input,job,userEcho:()=>context.chatTest.userEcho(job),manualReply:j=>context.chatTest.extractManualReply(j),strictReply:j=>context.chatTest.extractReply(j),prepare:()=>ui('#prepare').onclick(),send:()=>context.chatTest.send(job),elapsed:()=>clock,uploads:()=>uploads,pastes:()=>pastes,wrongUploads:()=>wrongUploads,sends:()=>sends,calls:()=>calls,attached:()=>attached,duringUpload:fn=>options.onUpload=fn,poll:async next=>{response=next;await context.chatTest.refreshProgress();},change:async(next,changes,area='session')=>{response=next;await storageListener(changes,area);},notify:async(next,finished=false,sender='extension-test')=>{response=next;await messageListener({type:'QUEUE_CHANGED',finished},{id:sender});await Promise.resolve();await Promise.resolve();}};
